@@ -1,0 +1,18 @@
+zone_id,zone_type,zone_label,x_start,y_start,x_end,y_end,width_m,height_m,area_m2,center_x,center_y,description
+BERTH,berth,Cầu cảng (Berth),0,0,5000,600,5000,600,3000000,2500.0,300.0,"Tàu cập bến, cẩu container lên/xuống"
+DEPOT,depot,Depot xe,1500,3600,3500,4400,2000,800,1600000,2500.0,4000.0,Bãi đỗ và bảo trì 10 xe đầu kéo
+B_IMP_01,import_block,Import Block 01,160,760,1220,1188,1060,428,453680,690.0,974.0,Lưu container nhập khẩu – hàng 1 cột 1
+B_IMP_02,import_block,Import Block 02,1280,760,2340,1188,1060,428,453680,1810.0,974.0,Lưu container nhập khẩu – hàng 1 cột 2
+B_IMP_03,import_block,Import Block 03,160,1248,1220,1676,1060,428,453680,690.0,1462.0,Lưu container nhập khẩu – hàng 2 cột 1
+B_IMP_04,import_block,Import Block 04,1280,1248,2340,1676,1060,428,453680,1810.0,1462.0,Lưu container nhập khẩu – hàng 2 cột 2
+B_IMP_05,import_block,Import Block 05,160,1736,1220,2164,1060,428,453680,690.0,1950.0,Lưu container nhập khẩu – hàng 3 cột 1
+B_IMP_06,import_block,Import Block 06,1280,1736,2340,2164,1060,428,453680,1810.0,1950.0,Lưu container nhập khẩu – hàng 3 cột 2
+B_IMP_07,import_block,Import Block 07,160,2224,1220,2652,1060,428,453680,690.0,2438.0,Lưu container nhập khẩu – hàng 4 cột 1
+B_IMP_08,import_block,Import Block 08,1280,2224,2340,2652,1060,428,453680,1810.0,2438.0,Lưu container nhập khẩu – hàng 4 cột 2
+B_IMP_09,import_block,Import Block 09,160,2712,1220,3140,1060,428,453680,690.0,2926.0,Lưu container nhập khẩu – hàng 5 cột 1
+B_IMP_10,import_block,Import Block 10,1280,2712,2340,3140,1060,428,453680,1810.0,2926.0,Lưu container nhập khẩu – hàng 5 cột 2
+B_EXP_01,export_block,Export Block 01,2660,760,4840,1188,2180,428,933040,3750.0,974.0,Lưu container xuất khẩu – hàng 1
+B_EXP_02,export_block,Export Block 02,2660,1248,4840,1676,2180,428,933040,3750.0,1462.0,Lưu container xuất khẩu – hàng 2
+B_EXP_03,export_block,Export Block 03,2660,1736,4840,2164,2180,428,933040,3750.0,1950.0,Lưu container xuất khẩu – hàng 3
+B_EXP_04,export_block,Export Block 04,2660,2224,4840,2652,2180,428,933040,3750.0,2438.0,Lưu container xuất khẩu – hàng 4
+B_EXP_05,export_block,Export Block 05,2660,2712,4840,3140,2180,428,933040,3750.0,2926.0,Lưu container xuất khẩu – hàng 5

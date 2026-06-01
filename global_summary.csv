@@ -1,0 +1,19 @@
+parameter,value
+Map size (m),5000 x 5000
+N – containers unloaded,100
+M – containers loaded,100
+K – vehicles,10
+Import blocks,10
+Export blocks,5
+Vehicle speed (km/h),20
+Vehicle speed (m/min),333.33
+Lift time range (min),10 – 20
+Avg lift time (min),15.1
+Shift start,07:00:00
+Makespan (min),927.55
+Makespan (hours),15.46
+Shift end (estimated),22:27:33
+Total fleet distance (m),1018172.2
+Total fleet distance (km),1018.17
+Total trips,200
+Avg dist per trip (m),5090.9

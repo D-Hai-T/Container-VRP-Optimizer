@@ -1,0 +1,9 @@
+parameter,value
+K - vehicles,10
+Target makespan limit (min),927.55
+Actual makespan (min),926.49
+Actual makespan (hours),15.44
+Total fleet deadhead distance (m),265823.5
+Total fleet deadhead distance (km),265.82
+Total fleet wait time (min),287.72
+Total trips served,200
