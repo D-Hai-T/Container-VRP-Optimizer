@@ -1,0 +1,11 @@
+parameter,value
+status,ROUTING_SUCCESS_LOCAL_OPTIMUM_NOT_REACHED
+solve_time_sec,120.0
+objective_value,827368453
+K_used_baseline,10
+K_actually_used,10
+total_containers,200
+containers_served,200
+containers_dropped,0
+makespan_min,924.5
+makespan_hours,15.41

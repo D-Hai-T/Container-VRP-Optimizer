@@ -11,12 +11,14 @@ Node layout (1 depot + N pickup + N dropoff):
 
 import csv, math, os, sys, time
 from ortools.constraint_solver import routing_enums_pb2, pywrapcp
+import pandas as pd
 
 # ─────────────────────────── CẤU HÌNH ────────────────────────────
 SPEED_MPM       = 333.33    # m/phút (20 km/h)
 TIME_SCALE      = 10        # 1 unit = 0.1 phút
 T_MAX_MIN       = 927.55    # Ca làm việc (phút)
-DEPOT_X         = 2500.0
+# tọa độ này lấy ở đâu nhỉ?
+DEPOT_X         = 2500.0    
 DEPOT_Y         = 4000.0
 SOFT_LATE_WIN   = 60.0      # cửa sổ mềm: ready + 60 phút (phút)
 PRIORITY_MAP    = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
@@ -101,6 +103,53 @@ def estimate_k_by_makespan(jobs, max_makespan):
 # ═══════════════════════════════════════════════════════════════════
 def s(minutes): return round(minutes * TIME_SCALE)   # float → scaled int
 def u(scaled):  return scaled / TIME_SCALE            # scaled int → float phút
+
+def export_all_to_excel(result, vehicles, K_use, N, path):
+    # 1. Chuẩn bị dữ liệu Route Plan
+    df_route = pd.DataFrame(result["schedule"])
+
+    # 2. Chuẩn bị dữ liệu Vehicle Summary
+    rows_vs = []
+    if result["routes"]:
+        for k, jobs in result["routes"].items():
+            sk = [r for r in result["schedule"] if r["vehicle_idx"]==k]
+            rows_vs.append({
+                "vehicle_id":    vehicles[k]["id"],
+                "trips":         len(jobs),
+                "first_start":   round(min(r["arrive_pickup_min"] for r in sk),2),
+                "last_finish":   round(max(r["finish_min"]        for r in sk),2),
+                "span_min":      round(max(r["finish_min"] for r in sk)-min(r["arrive_pickup_min"] for r in sk),2),
+                "total_late_min":round(sum(r["late_min"] for r in sk),2),
+            })
+        rows_vs.sort(key=lambda r: r["vehicle_id"])
+    df_vehicle = pd.DataFrame(rows_vs)
+
+    # 3. Chuẩn bị dữ liệu Global Summary
+    rows_gs = [
+        {"parameter": "status",               "value": result["status"]},
+        {"parameter": "solve_time_sec",       "value": round(result["solve_time_sec"],1)},
+        {"parameter": "objective_value",      "value": result["objective"]},
+        {"parameter": "K_used_baseline",      "value": K_use},
+        {"parameter": "K_actually_used",      "value": result["num_vehicles_used"]},
+        {"parameter": "total_containers",     "value": N},
+        {"parameter": "containers_served",    "value": sum(len(v) for v in result["routes"].values())},
+        {"parameter": "containers_dropped",   "value": len(result["dropped"])},
+        {"parameter": "makespan_min",         "value": round(result["makespan_min"],2)},
+        {"parameter": "makespan_hours",       "value": round(result["makespan_min"]/60,2)},
+    ]
+    df_global = pd.DataFrame(rows_gs)
+
+    # Tạo nhãn (labels) cho dễ đọc: Depot, PU_1... PU_200, DO_1... DO_200
+    labels = ["Depot"] + [f"PU_{i+1}" for i in range(N)] + [f"DO_{i+1}" for i in range(N)]
+    df_matrix = pd.DataFrame(result["time_matrix"], index=labels, columns=labels)
+
+    # 4. Xuất ra file Excel với nhiều Sheets
+    with pd.ExcelWriter(path, engine='openpyxl') as writer:
+        df_global.to_excel(writer, sheet_name="Global Summary", index=False)
+        df_vehicle.to_excel(writer, sheet_name="Vehicle Summary", index=False)
+        df_route.to_excel(writer, sheet_name="Route Plan", index=False)
+        df_matrix.to_excel(writer, sheet_name="Time Matrix", index=True)
+
 
 def solve_pdvrp(containers, vehicles, t_max_min=T_MAX_MIN, time_sec=SOLVER_TIME_SEC):
     N  = len(containers)
@@ -197,7 +246,15 @@ def solve_pdvrp(containers, vehicles, t_max_min=T_MAX_MIN, time_sec=SOLVER_TIME_
     sol = routing.SolveWithParameters(params)
     elapsed = time.time() - t0
 
-    STATUS_NAME = {0:"NOT_SOLVED",1:"SUCCESS",2:"FAIL",3:"FAIL_TIMEOUT",4:"INVALID",5:"INFEASIBLE"}
+    STATUS_NAME = {
+        0: "ROUTING_NOT_SOLVED",
+        1: "ROUTING_SUCCESS",
+        2: "ROUTING_SUCCESS_LOCAL_OPTIMUM_NOT_REACHED", # It found a solution but timed out
+        3: "ROUTING_FAIL",
+        4: "ROUTING_FAIL_TIMEOUT",
+        5: "ROUTING_INVALID",
+        6: "ROUTING_INFEASIBLE"
+    }
     status_str = STATUS_NAME.get(routing.status(), str(routing.status()))
     print(f"  Trạng thái: {status_str} | Thời gian: {elapsed:.1f}s", end="")
     if sol:
@@ -255,6 +312,7 @@ def solve_pdvrp(containers, vehicles, t_max_min=T_MAX_MIN, time_sec=SOLVER_TIME_
         "routes":           routes,
         "schedule":         schedule,
         "dropped":          dropped,
+        "time_matrix":      tm,
     }
 
 # ═══════════════════════════════════════════════════════════════════
@@ -285,12 +343,12 @@ def export_vehicle_summary(result, vehicles, path):
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader(); w.writerows(rows)
 
-def export_global_summary(result, K_greedy, K_use, N, path):
+def export_global_summary(result, K_use, N, path):
     rows = [
         ("status",               result["status"]),
         ("solve_time_sec",       round(result["solve_time_sec"],1)),
         ("objective_value",      result["objective"]),
-        ("K_greedy_concurrent",  K_greedy),
+        # ("K_greedy_concurrent",  K_greedy),
         ("K_used_baseline",      K_use),
         ("K_actually_used",      result["num_vehicles_used"]),
         ("total_containers",     N),
@@ -316,9 +374,9 @@ def main():
     N, K_avail = len(containers), len(vehicles)
     print(f"\n📂 Dữ liệu: {N} container | {K_avail} xe\n")
 
-    print("🔢 Ước lượng K ban đầu (Greedy):")
-    K_greedy = estimate_k_greedy_concurrent(containers)
-    print(f"   K (greedy concurrent)         = {K_greedy} xe")
+    # print("🔢 Ước lượng K ban đầu (Greedy):")
+    # K_greedy = estimate_k_greedy_concurrent(containers)
+    # print(f"   K (greedy concurrent)         = {K_greedy} xe")
     for t_max in [240.0, 480.0, 927.55]:
         kt, mk = estimate_k_by_makespan(containers, t_max)
         print(f"   K (makespan ≤ {t_max:7.2f} phút)  = {kt:3d} xe  [makespan ≈ {mk:.2f} phút]")
@@ -355,14 +413,30 @@ def main():
     print("="*62)
 
     # ── Xuất file ──
-    rp = os.path.join(base,"output_route_plan.csv")
-    vs = os.path.join(base,"output_vehicle_summary.csv")
-    gs = os.path.join(base,"output_global_summary.csv")
+    or_tools_output_folder = os.path.join(base, "or_tools_output")
+    os.makedirs(or_tools_output_folder, exist_ok=True)
+    
+    rp = os.path.join(or_tools_output_folder,"output_route_plan.csv")
+    vs = os.path.join(or_tools_output_folder,"output_vehicle_summary.csv")
+    gs = os.path.join(or_tools_output_folder,"output_global_summary.csv")
+    xlsx_path = os.path.join(or_tools_output_folder, "pdvrp_results.xlsx")
+    
     export_route_plan(result["schedule"], rp)
     if result["routes"]:
         export_vehicle_summary(result, vehicles[:K_use], vs)
-    export_global_summary(result, K_greedy, K_use, N, gs)
-    print(f"\n📄 Output:\n  {rp}\n  {vs}\n  {gs}")
+    export_global_summary(result=result, K_use=K_use, N=N, path=gs)
+    
+    print(f"\n📄 Output (CSV):")
+    print(f"  {rp}")
+    print(f"  {vs}")
+    print(f"  {gs}")
+
+    try:
+        export_all_to_excel(result, vehicles[:K_use], K_use, N, xlsx_path)
+        print(f"\n📊 Output (Excel):")
+        print(f"  {xlsx_path}")
+    except ImportError:
+        print("\n💡 Mẹo: Mở terminal và chạy 'pip install pandas openpyxl' để tự động xuất thêm file Excel gộp 3 sheet!")
 
 if __name__ == "__main__":
     main()
