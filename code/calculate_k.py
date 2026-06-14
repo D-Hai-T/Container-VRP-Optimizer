@@ -290,12 +290,12 @@ def estimate_k_by_shift_duration(csv_path, max_makespan_mins):
         
         for c in containers:
             best_vehicle = None
-            best_finish = float("inf")
+            best_finish = float("inf") # dương vô cực
             
             for v in fleet:
                 # Thời gian xe chạy rỗng tới điểm lấy hàng
                 dist_empty = calculate_distance(v["x"], v["y"], c["pickup_x"], c["pickup_y"])
-                arrive_pickup = v["free_time"] + dist_empty / SPEED_MPM
+                arrive_pickup = v["free_time"] + dist_empty / SPEED_MPM # t = s / v
                 
                 # Xe bắt đầu cẩu hàng
                 start_service = max(arrive_pickup, c["ready_time"])
@@ -305,13 +305,13 @@ def estimate_k_by_shift_duration(csv_path, max_makespan_mins):
                 travel_laden = dist_laden / SPEED_MPM
                 
                 # Hoàn thành
-                finish_time = start_service + c["lift_time"] + travel_laden + c["lift_time"]
+                finish_time = start_service + c["lift_time"] + travel_laden + c["lift_time"] # +2 lift_time vì thời gian bốc + hạ như nhau (xem trong route_plan)
                 
                 if finish_time < best_finish:
                     best_finish = finish_time
                     best_vehicle = v
             
-            # Giao cho xe tốt nhất
+            # Update that specific truck's new physical location and its new available time.
             best_vehicle["free_time"] = best_finish
             best_vehicle["x"] = c["dropoff_x"]
             best_vehicle["y"] = c["dropoff_y"]
