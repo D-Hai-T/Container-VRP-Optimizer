@@ -295,7 +295,7 @@ def estimate_k_by_shift_duration(csv_path, max_makespan_mins):
             for v in fleet:
                 # Thời gian xe chạy rỗng tới điểm lấy hàng
                 dist_empty = calculate_distance(v["x"], v["y"], c["pickup_x"], c["pickup_y"])
-                arrive_pickup = v["free_time"] + dist_empty / SPEED_MPM
+                arrive_pickup = v["free_time"] + dist_empty / SPEED_MPM # t = s / v
                 
                 # Xe bắt đầu cẩu hàng
                 start_service = max(arrive_pickup, c["ready_time"])
